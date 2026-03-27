@@ -34,6 +34,8 @@
 % from fonts/. Kaiti SC is the tell because it's macOS-only.
 \newif\iffontsbypath
 \IfFontExistsTF{Kaiti SC}{\fontsbypathfalse}{\fontsbypathtrue}
+% Uncomment to FORCE fonts-by-path locally (preview Overleaf fonts):
+%\fontsbypathtrue
 
 \iffontsbypath
   % Overleaf / portable: load from fonts/ directory.

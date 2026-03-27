@@ -17,6 +17,9 @@ local glyph_id = node.id("glyph")
 local hlist_id = node.id("hlist")
 local glue_id  = node.id("glue")
 
+-- Debug counters (declared early so closures capture them).
+local stats = {lines_seen=0, lines_stretched=0, swaps=0, fonts_mapped=0}
+
 -- Unicode → .wide glyph name (SBL Hebrew's naming scheme).
 local wide_names = {
   [0x05D0] = "uni05D0.wide",  -- א alef
@@ -159,8 +162,6 @@ luatexbase.add_to_callback(
 texio.write_nl("hebrew-stretch.lua LOADED: otiyot rechavot enabled "
   .. "(wide variant + expansion fine-tuning)")
 
--- Debug counter, printed at end of run.
-local stats = {lines_seen=0, lines_stretched=0, swaps=0, fonts_mapped=0}
 luatexbase.add_to_callback("wrapup_run", function()
   texio.write_nl(string.format(
     "hebrew-stretch STATS: %d lines seen, %d stretched, %d swaps, %d fonts mapped",

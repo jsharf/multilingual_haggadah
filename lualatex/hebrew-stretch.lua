@@ -99,8 +99,8 @@ local function line_slack(line)
 end
 
 -- Minimum slack (sp) before we bother stretching a letter.
--- Below this, word-space handles it fine. ~1.5pt.
-local MIN_SLACK = 1.5 * 65536
+-- Lowered for testing; raise if it over-stretches.
+local MIN_SLACK = 0.5 * 65536
 
 -- Cap expansion so we don't grotesquely distort. 30% max.
 local MAX_EXPANSION = 300

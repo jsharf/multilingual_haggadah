@@ -35,6 +35,11 @@ local wide_names = {
 -- Per-font cache: for each font id, map base char → {wide_slot, gain}.
 local font_cache = {}
 
+-- luaotfload's API for glyph-name → slot. Works in both node and
+-- harf mode (the .characters table doesn't expose names in harf).
+local slot_of_name = luaotfload and luaotfload.aux
+                     and luaotfload.aux.slot_of_name
+
 local function get_wide_map(fid)
   local m = font_cache[fid]
   if m then return m end
@@ -42,47 +47,40 @@ local function get_wide_map(fid)
   font_cache[fid] = m
   stats.fonts_mapped = stats.fonts_mapped + 1
   local fdata = font.getfont(fid)
-  if not (fdata and fdata.characters) then
-    texio.write_nl("hebrew-stretch: font "..fid.." has no characters table")
-    return m
-  end
-  -- Build glyph-name → slot index. Try both .name and .tounicode/.index
-  -- since luaotfload's table shape varies.
-  local name_to_slot = {}
-  local found_names = 0
-  for slot, chardata in pairs(fdata.characters) do
-    if chardata.name then
-      name_to_slot[chardata.name] = slot
-      found_names = found_names + 1
-    end
-  end
-  -- If the font has .wide variants via GSUB, they may not be in
-  -- .characters. Try the resources.unicodes path.
-  local res = fdata.resources
-  if res and res.unicodes then
-    for name, slot in pairs(res.unicodes) do
-      name_to_slot[name] = slot
-    end
-  end
+  if not (fdata and fdata.characters) then return m end
+  -- Only bother if this font has Hebrew letters at all.
+  if not fdata.characters[0x05D0] then return m end
+
   local mapped = 0
   for ucode, widename in pairs(wide_names) do
     local base = fdata.characters[ucode]
-    local wide_slot = name_to_slot[widename]
-    if base and wide_slot then
-      local wide = fdata.characters[wide_slot]
-      if wide then
+    if base then
+      local wide_slot = slot_of_name and slot_of_name(fid, widename)
+      if wide_slot then
+        -- For width, prefer the characters table; fall back to
+        -- querying the font directly.
+        local wide = fdata.characters[wide_slot]
+        local wide_w = (wide and wide.width) or 0
+        if wide_w == 0 then
+          -- harf-mode fonts may not have all glyphs in .characters.
+          -- Add the character so we can set .char to it later.
+          font.addcharacters(fid, {characters={[wide_slot]={width=0}}})
+          wide = font.getfont(fid).characters[wide_slot]
+          wide_w = (wide and wide.width) or base.width * 1.5
+        end
         m[ucode] = {
           slot = wide_slot,
-          gain = (wide.width or 0) - (base.width or 0),
-          wide_w = wide.width or 0,
+          gain = wide_w - (base.width or 0),
+          wide_w = wide_w,
         }
         mapped = mapped + 1
       end
     end
   end
-  texio.write_nl(string.format(
-    "hebrew-stretch: font %d (%s): %d names, %d wide variants mapped",
-    fid, (fdata.name or "?"), found_names, mapped))
+  if mapped > 0 then
+    texio.write_nl(string.format(
+      "hebrew-stretch: font %d: %d wide variants mapped", fid, mapped))
+  end
   return m
 end
 

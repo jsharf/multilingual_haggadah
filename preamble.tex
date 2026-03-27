@@ -118,12 +118,11 @@
 \fi
 
 % ---------- [LuaTeX only] Hebrew letter stretching ----------
-% Otiyot rechavot — the scribal practice of stretching ה ד ל ר ת
-% etc. to justify lines. Only LuaTeX has the node-level hook.
-% DISABLED — the glue-after-glyph approach breaks line wrapping.
-% Needs a different implementation (font expansion, not glue).
+% Otiyot rechavot — SBL Hebrew has hand-drawn .wide variants for
+% the traditional stretchable letters. The Lua hooks
+% post_linebreak_filter to swap them in on stretched lines.
 \ifluatex
-  %\directlua{dofile("lualatex/hebrew-stretch.lua")}
+  \directlua{dofile("lualatex/hebrew-stretch.lua")}
 \fi
 
 % ---------- Sidenotes ----------

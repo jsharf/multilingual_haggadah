@@ -1,0 +1,80 @@
+% ======================================================================
+% Table of Contents
+% Plain text column (no adjustwidth* — it was eating the left edge on
+% verso). Tabular* with fill so page numbers right-align. Tight
+% spacing to keep everything on one page.
+% ======================================================================
+\clearpage
+\thispagestyle{fancy}
+\begin{center}
+  {\Large\bfseries Contents} \quad {\large\heb{תּוֹכֶן}} \quad {\large\zh{目录}}
+\end{center}
+\vspace{0.5em}
+
+\newcommand{\tocgap}{\\[0.15em]}
+
+% --- Front matter ---
+\begin{tabular*}{\textwidth}{@{}l @{\hspace{0.4em}} l @{\extracolsep{\fill}} r@{}}
+Before we start & \zh{开始之前} & \pageref{sec:newcomers} \tocgap
+The Seder Plate & \zh{家宴盘} & \pageref{sec:sederplate} \tocgap
+Prelude: how they got there & \zh{开始之前：他们怎么到的埃及} & \pageref{sec:prelude} \\
+\end{tabular*}
+
+\vspace{0.7em}
+
+% --- The fifteen steps ---
+{\small\scshape The Seder · \heb{סֵדֶר} · \zh{家宴十五步}}\par\vspace{0.2em}
+\hrule\vspace{0.3em}
+{
+\begin{tabular*}{\textwidth}{@{}r @{\hspace{0.5em}} l @{\hspace{0.3em}} l @{\hspace{0.3em}} l @{\extracolsep{\fill}} r@{}}
+ 1 & Kadesh & \heb{קַדֵּשׁ} & \zh{祝圣第一杯} & \pageref{step:1} \tocgap
+ 2 & Urchatz & \heb{וּרְחַץ} & \zh{洗手} & \pageref{step:2} \tocgap
+ 3 & Karpas & \heb{כַּרְפַּס} & \zh{蘸青菜} & \pageref{step:3} \tocgap
+ 4 & Yachatz & \heb{יַחַץ} & \zh{掰中间那张饼} & \pageref{step:4} \tocgap
+ 5 & Maggid & \heb{מַגִּיד} & \zh{讲述} & \pageref{step:5} \tocgap
+ 6 & Rachtzah & \heb{רָחְצָה} & \zh{洗手、祝福} & \pageref{step:6} \tocgap
+ 7--8 & Motzi · Matzah & \heb{מוֹצִיא · מַצָּה} & \zh{无酵饼} & \pageref{step:7} \tocgap
+ 9 & Maror & \heb{מָרוֹר} & \zh{苦菜} & \pageref{step:9} \tocgap
+10 & Korech & \heb{כּוֹרֵךְ} & \zh{希勒尔三明治} & \pageref{step:10} \tocgap
+11 & Shulchan Orech & \heb{שֻׁלְחָן עוֹרֵךְ} & \zh{正餐} & \pageref{step:11} \tocgap
+12 & Tzafun & \heb{צָפוּן} & \zh{藏起来的那块} & \pageref{step:12} \tocgap
+13 & Barech & \heb{בָּרֵךְ} & \zh{饭后祝福} & \pageref{step:13} \tocgap
+14 & Hallel & \heb{הַלֵּל} & \zh{赞美诗} & \pageref{step:14} \tocgap
+15 & Nirtzah & \heb{נִרְצָה} & \zh{结尾} & \pageref{step:15} \\
+\end{tabular*}}
+
+\vspace{0.7em}
+
+% --- Songs ---
+{\small\scshape Songs · \heb{שִׁירִים} · \zh{歌}}\par\vspace{0.2em}
+\hrule\vspace{0.3em}
+{
+\begin{tabular*}{\textwidth}{@{}l @{\hspace{0.3em}} l @{\hspace{0.3em}} l @{\extracolsep{\fill}} r@{}}
+Ha Lachma Anya & \heb{הָא לַחְמָא עַנְיָא} & \zh{困苦之饼} & \pageref{song:halachma} \tocgap
+Ma Nishtana & \heb{מַה נִּשְׁתַּנָּה} & \zh{四个问题} & \pageref{song:manishtana} \tocgap
+Avadim Hayinu & \heb{עֲבָדִים הָיִינוּ} & \zh{我们曾是奴隶} & \pageref{song:avadim} \tocgap
+V'hi She'amda & \heb{וְהִיא שֶׁעָמְדָה} & \zh{世代的守护} & \pageref{song:vehisheamda} \tocgap
+Dayenu & \heb{דַּיֵּנוּ} & \zh{足矣} & \pageref{song:dayenu} \tocgap
+B'tzeit Yisra'el & \heb{בְּצֵאת יִשְׂרָאֵל} & \zh{诗篇114} & \pageref{song:btzeit} \tocgap
+Eliyahu HaNavi & \heb{אֵלִיָּהוּ הַנָּבִיא} & \zh{以利亚先知} & \pageref{song:eliyahu} \tocgap
+Hodu & \heb{הוֹדוּ} & \zh{称谢} & \pageref{song:hodu} \tocgap
+Echad Mi Yodeya & \heb{אֶחָד מִי יוֹדֵעַ} & \zh{谁知道一} & \pageref{song:echadmi} \tocgap
+Chad Gadya & \heb{חַד גַּדְיָא} & \zh{一只小羊} & \pageref{song:chadgadya} \tocgap
+L'shana Haba'a & \heb{לְשָׁנָה הַבָּאָה} & \zh{明年在耶路撒冷} & \pageref{song:lshanah} \\
+\end{tabular*}}
+
+\vspace{0.7em}
+
+% --- Supplements ---
+{\small\scshape Supplements · \heb{תּוֹסָפוֹת} · \zh{补充}}\par\vspace{0.2em}
+\hrule\vspace{0.3em}
+{
+\begin{tabular*}{\textwidth}{@{}l @{\hspace{0.4em}} l @{\extracolsep{\fill}} r@{}}
+Alexei Navalny & \zh{纳瓦尔尼} & \pageref{supp:navalny} \tocgap
+Renée Good · Alex Pretti & \zh{古德·普雷蒂} & \pageref{supp:goodpretti} \tocgap
+Geography of the Exodus & \zh{出埃及的地理} & \pageref{supp:geography} \tocgap
+The Unnamed & \zh{无名者} & \pageref{supp:unnamed} \tocgap
+Odds and Ends & \zh{拾遗} & \pageref{appendix} \\
+\end{tabular*}}
+
+\clearpage

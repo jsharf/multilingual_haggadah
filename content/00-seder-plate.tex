@@ -1,0 +1,154 @@
+% ======================================================================
+% The Seder Plate — reference page
+% What's on the plate, what it means, when it's used.
+% ======================================================================
+\clearpage
+\label{sec:sederplate}
+\thispagestyle{fancy}
+\begin{center}
+  {\Large\bfseries The Seder Plate}\quad
+  {\large\heb{קְעָרַת הַסֵּדֶר}}\quad
+  {\large\zh{家宴盘}}\\[0.6em]
+
+% --- Plate diagram (circle, six positions) ---
+\begin{tikzpicture}[scale=0.85]
+  % Plate rim
+  \draw[line width=1.2pt] (0,0) circle (3.2);
+  \draw[line width=0.4pt, gray!50] (0,0) circle (2.9);
+  % Six positions, starting at top and going clockwise.
+  % Traditional layout varies; this is a common arrangement.
+  \foreach \angle/\name/\en/\cn in {
+    90/{Beitzah}/{egg}/{蛋},
+    30/{Zeroa}/{shank bone}/{羊骨},
+    -30/{Chazeret}/{2nd bitter}/{生菜},
+    -90/{Charoset}/{fruit paste}/{果泥},
+    -150/{Karpas}/{green}/{青菜},
+    150/{Maror}/{bitter herb}/{苦菜}
+  } {
+    \draw[gray!40, line width=0.3pt] (\angle:1.9) circle (0.75);
+    \node[align=center, font=\scriptsize] at (\angle:1.9)
+      {\textbf{\name}\\\en\\\zh{\cn}};
+  }
+\end{tikzpicture}
+\end{center}
+
+\vspace{0.5em}
+Nobody sat down and designed the seder in one go. The basic shape
+— wine, questions, story, meal, songs — is in the Mishnah, which
+was itself writing down what had already been practiced for a
+century or so after the Temple fell. The fifteen-step order you'll
+see in the table of contents is medieval, probably 11th-century
+France — in Hebrew the names rhyme in pairs, and many seders open
+by singing the whole run through as a preview. The plate itself is
+later still — the Mishnah talks about the foods but not about
+arranging them on a dish; the six-position layout is a matter of
+custom. Some of the songs at the very end showed up in print in
+16th-century Prague. \appref{origins}\par
+\zh{家宴不是谁一次性设计出来的。基本的框架——
+酒、提问、讲故事、吃饭、唱歌——记载在《密西拿》里，
+而它本身也只是把圣殿毁后一百来年间已经在做的事写了下来。
+目录里那个十五步的顺序是中世纪的，大概11世纪的法国——
+希伯来语里这些名字两两押韵，很多家宴开场就先把整串
+唱一遍当预告。这个盘子更晚——《密西拿》讲了这些食物，
+但没说要摆在一个盘上；六个位置怎么放是各家的习俗。
+最末尾的歌是16世纪布拉格才印出来的。\appref{origins}}
+
+\vspace{0.6em}
+% --- Things on the table but not on the plate ---
+{\footnotesize\scshape Also on the table · \zh{桌上另外还有}}\par\vspace{0.2em}
+\hrule\vspace{0.3em}
+Three matzot under a cloth — the middle one gets broken at
+step 4. Salt water for the karpas. Wine for four cups. One extra cup
+poured for Elijah at step 13, which nobody drinks.\par\vspace{0.2em}
+Some tables add an orange. Susannah Heschel began this in the 1980s
+in answer to a hostile remark — a rabbi had said a lesbian in
+Judaism was like a crust of bread on the seder plate. She chose an
+orange instead, which breaks no rule, and asked her students to eat
+a segment in solidarity and spit out the seeds as a rejection of
+the hate that had excluded them. The version more often told — that a man sneered women
+had no place leading services — is a later retelling. The orange
+now stands for whoever has been kept out.\par
+\zh{· 三张无酵饼盖在布下——中间那张第四步掰开\\
+· 蘸青菜用的盐水\\
+· 葡萄酒，四杯\\
+· 第十三步给以利亚多倒的一杯红酒（大家不喝）\par\vspace{0.2em}
+有些家庭加个橙子。1980年代，Susannah Heschel 听到一位拉比
+出言羞辱：女同性恋在犹太教里，就像祭盘上
+放一块面包皮——面包是大忌，这话是羞辱。
+她换成了橙子，什么规矩都不犯，让学生吃一瓣表示接纳，
+吐掉籽表示拒绝那份排斥他们的恨。
+橙子现在代表所有被传统拒之门外的人。}
+\clearpage
+
+% --- The six items ---
+% Chinese column gets extra width and \large; English stays at
+% normalsize in a narrower column.
+{\renewcommand{\arraystretch}{1.2}
+\begin{tabular*}{\textwidth}{@{}p{0.16\textwidth} p{0.39\textwidth} @{\extracolsep{\fill}} >{\large}p{0.38\textwidth}@{}}
+\textbf{Zeroa} \zh{羊骨}\newline\heb{זְרוֹעַ} &
+  Roasted shank bone. Stands in for the Passover lamb — the sacrifice
+  that stopped when the Temple fell. The Hebrew word means ``arm'':
+  it's the lamb's forelimb, and it echoes the liturgy's refrain of
+  God's \emph{outstretched arm} (\heb{בִּזְרוֹעַ נְטוּיָה}). Not eaten. &
+  \zh{烤羊胫骨。代替逾越节的羊——
+  耶路撒冷圣殿（公元70年被罗马摧毁）之后
+  就不能献祭了。希伯来语「zeroa」意思是「手臂」——
+  这是羊的前腿，呼应祷文里反复出现的「伸出的手臂」。不吃。} \\
+
+\textbf{Beitzah} \zh{蛋}\newline\heb{בֵּיצָה} &
+  Roasted egg. Stands in for the \emph{chagigah} — the festival
+  sacrifice brought on the three pilgrimage holidays — also gone
+  with the Temple. Eggs are mourning food, the first thing eaten
+  after a funeral —
+  a reminder, even tonight, that the redemption isn't finished:
+  the Temple is gone and the seder keeps pointing at what it can
+  no longer do. A later reading adds: most foods soften when
+  boiled; eggs harden — so, the story goes, did the people under
+  persecution. Not eaten during the ritual. &
+  \zh{烤鸡蛋。节日的祭品，也随圣殿没了。
+  蛋是服丧的食物——丧礼后吃的第一样东西——
+  提醒我们，就算今晚，救赎也还没完成：圣殿没了，
+  这场家宴一直在指向它做不到的事。
+  后世有个说法：别的食物煮了会软，蛋煮了反而硬——
+  据说这个民族在迫害下也是如此。仪式中不吃。} \\
+
+\textbf{Maror} \zh{苦菜}\newline\heb{מָרוֹר} &
+  Bitter herb — horseradish or romaine. The bitterness of slavery.
+  The Talmud prefers romaine because it starts sweet and turns
+  bitter as it grows — like Egypt, which started as refuge under
+  Joseph and became the brick pits. Eaten at \textbf{step 9}. &
+  \zh{苦菜——辣根或生菜。奴役的苦。
+  《塔木德》偏爱生菜，因为它嫩时是甜的，长大了才变苦——
+  就像埃及，约瑟在时是避难所，后来变成了砖坑。
+  \textbf{第9步}吃。} \\
+
+\textbf{Charoset} \zh{果泥}\newline\heb{חֲרוֹסֶת} &
+  Fruit, nuts, wine, mashed together. The mortar for the bricks —
+  the name comes from \heb{חֶרֶס}, clay. Recipes vary by community:
+  Ashkenazi apples and walnuts, Sephardic dates and figs, Persian
+  pistachios. Never eaten alone — dipped with maror at step 9, and
+  in many traditions added to the sandwich at step 10. &
+  \zh{水果、坚果、葡萄酒捣成糊。砌砖的灰泥——
+  名字来自希伯来语「陶土」。各地配方不同：
+  东欧犹太人用苹果核桃，地中海犹太人用椰枣无花果，
+  波斯犹太人用开心果。从不单独吃——
+  第9步蘸苦菜，很多家第10步也夹进三明治。} \\
+
+\textbf{Karpas} \zh{青菜}\newline\heb{כַּרְפַּס} &
+  Green vegetable — parsley, celery, whatever's green. Spring and
+  new growth. Dipped in salt water (tears) at \textbf{step 3}.
+  Some link the word to Joseph's coat (\heb{כְּתֹנֶת פַּסִּים},
+  \emph{ketonet passim}) dipped in blood — the letters overlap. &
+  \zh{青菜——欧芹、芹菜，绿的就行。春天，新生。
+  \textbf{第3步}蘸盐水（眼泪）。有人把这个词和约瑟那件
+  蘸过血的彩衣联系起来——希伯来字母有重合。} \\
+
+\textbf{Chazeret} \zh{生菜}\newline\heb{חֲזֶרֶת} &
+  A second portion of bitter herb, for the Hillel sandwich at
+  \textbf{step 10}. The word \emph{chazeret} is just the Mishnah's
+  name for romaine. Many plates skip it. &
+  \zh{第二份苦菜，\textbf{第10步}夹三明治用。
+  「chazeret」这个词就是《密西拿》里生菜的名字。很多家不放。} \\
+\end{tabular*}}
+
+\clearpage

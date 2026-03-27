@@ -1,0 +1,7 @@
+*.pdf
+*.aux
+*.log
+*.out
+*.toc
+version.tex
+.DS_Store

@@ -1,0 +1,107 @@
+% ======================================================================
+% LuaLaTeX preamble — for Overleaf or any LuaLaTeX install.
+% Parallel to preamble.tex (XeTeX/tectonic); differences marked [LUA].
+%
+% To use on Overleaf:
+%   1. Upload all .tex files + content/ + supplements/ + this dir
+%   2. Upload fonts to fonts/ (see PORTING.md for which)
+%   3. In haggadah.tex, change \input{preamble} to
+%      \input{lualatex/preamble-lua}
+%   4. Menu → Compiler → LuaLaTeX
+% ======================================================================
+
+\usepackage[
+  letterpaper,
+  twoside,
+  inner=0.9in,
+  outer=2.0in,
+  top=0.9in,
+  bottom=1.1in,
+  marginparwidth=1.6in,
+  marginparsep=0.2in
+]{geometry}
+
+% ---------- Fonts ----------
+\usepackage{fontspec}
+
+% [LUA] Fonts loaded by PATH for Overleaf. Drop the .ttf/.otf files
+% in fonts/ and reference them here. If building locally with system
+% fonts, remove Path= and use the family name as in preamble.tex.
+\setmainfont{EBGaramond}[
+  Path           = fonts/,
+  Extension      = .ttf,
+  UprightFont    = *-Regular,
+  ItalicFont     = *-Italic,
+  BoldFont       = *-Bold,
+  BoldItalicFont = *-BoldItalic,
+]
+
+% Chinese — Kaiti SC is macOS-bundled and not redistributable.
+% Substitute a free kai-style font; AR PL KaitiM GB is GPL, or
+% Noto Serif SC if kai-style isn't essential.
+\newfontfamily\zhfont[Path=fonts/, Extension=.ttf]{ARPLKaitiMGB}
+
+% [LUA] Chinese line-breaking. XeTeX used \XeTeXlinebreaklocale;
+% LuaTeX needs a CJK-aware package. luatexja is heavyweight; for
+% this document (Chinese in explicit \zh{} groups) the simplest
+% thing is to let LuaTeX's own line-breaker handle it with
+% chinese-specific settings via polyglossia below, or just allow
+% breaks after every CJK char with a small penalty. The catcode
+% trick below is crude but works:
+\newcommand{\zh}[1]{%
+  \begingroup
+    \zhfont
+    \hyphenpenalty=50 % allow breaks in CJK runs
+    \spaceskip=0pt plus 0.1em % tiny stretch between chars
+    #1%
+  \endgroup
+}
+
+% Paleo-Hebrew / Phoenician
+\newfontfamily\phoenfont[Path=fonts/, Extension=.ttf]{NotoSansPhoenician-Regular}
+% [LUA] bidi under LuaLaTeX: polyglossia loads luabidi, which provides
+% \RTL{...} instead of XeTeX's \beginR/\endR primitives.
+\newcommand{\phoen}[1]{{\phoenfont\RTL{#1}}}
+
+% ---------- Page geometry, colors, TikZ ----------
+\usepackage[strict]{changepage}
+\newlength{\marginskew}
+\setlength{\marginskew}{1.1in}
+
+\usepackage{graphicx}
+\usepackage[table]{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning}
+
+\definecolor{songbg}{gray}{0.92}
+\definecolor{instrtext}{gray}{0}
+\definecolor{marginnote}{gray}{0}
+\definecolor{progressdone}{gray}{0.2}
+\definecolor{progresstodo}{gray}{0.85}
+
+% ---------- [LUA] Hebrew letter stretching ----------
+% Load the Lua that hooks pre_linebreak_filter. Must come before
+% any Hebrew is typeset, so early in the preamble is fine.
+\directlua{dofile("lualatex/hebrew-stretch.lua")}
+
+% ---------- Everything below this line is IDENTICAL to preamble.tex ----------
+% Copy the sidenote macros, headers, progress bar, \liturgy,
+% \sungliturgy, \instruction, \heb, \explainerzh, hero templates,
+% etc. from preamble.tex lines ~70 onward. They're engine-agnostic.
+%
+% (Not duplicated here to keep the diff readable. In practice: paste
+% the rest of preamble.tex, then replace the polyglossia block at
+% the very end with the LuaLaTeX version below.)
+
+% ... [paste preamble.tex macros here] ...
+
+% ======================================================================
+% [LUA] Languages — polyglossia under LuaLaTeX loads luabidi
+% instead of the XeTeX bidi package. The API is mostly the same.
+% ======================================================================
+\usepackage{polyglossia}
+\setmainlanguage{english}
+\setotherlanguage{hebrew}
+\newfontfamily\hebrewfont[
+  Path=fonts/, Extension=.ttf, Script=Hebrew
+]{SBLHebrew}

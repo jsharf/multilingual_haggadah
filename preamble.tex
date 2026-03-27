@@ -1,0 +1,491 @@
+% ======================================================================
+% Haggadah 2026 — Preamble
+% Compile with XeLaTeX (required for Hebrew/bidi)
+% ======================================================================
+
+% ---------- Geometry ----------
+\usepackage[
+  letterpaper,
+  inner=0.9in,
+  outer=2.0in,          % wide outer margin for sidenotes
+  top=0.9in,
+  bottom=1.1in,
+  marginparwidth=1.6in,
+  marginparsep=0.2in   % gives 0.2in clearance to page edge —
+                       % above FedEx's 1/8in floor, visually anchored
+]{geometry}
+
+% ---------- Fonts (English only here; Hebrew set up at end of preamble) ----------
+\usepackage{fontspec}
+
+% English font — EB Garamond, a Renaissance serif with hand-cut
+% warmth. Pairs with SBL Hebrew and Kaiti SC — all three have a
+% pre-industrial, pen-made character. Variable font; fontspec
+% auto-selects Bold/Italic from the weight axis.
+\setmainfont{EB Garamond}
+
+% ---------- Page-aware margins (for centering headings over full page) --------
+% adjustwidth* flips automatically on verso pages.
+\usepackage[strict]{changepage}
+% Amount the text block is offset from physical center = (outer - inner) margin.
+% Update this if you change geometry above.
+\newlength{\marginskew}
+\setlength{\marginskew}{1.1in}  % = 2.0in outer - 0.9in inner
+
+% ---------- Graphics & Color ----------
+\usepackage{graphicx}
+\usepackage[table]{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning}
+
+% B&W palette — grayscale only
+\definecolor{songbg}{gray}{0.92}     % background for sung passages
+% Gray text printed too light at FedEx (test print 2026-03-27).
+% Set to black for print legibility; the italic/small styling
+% already distinguishes these from body text.
+\definecolor{instrtext}{gray}{0}  % leader instructions — was 0.35
+\definecolor{marginnote}{gray}{0} % sidenote text — was 0.25
+\definecolor{progressdone}{gray}{0.2}
+\definecolor{progresstodo}{gray}{0.85}
+
+% Chinese font — macOS ships PingFang SC (simplified). Defined early so
+% \zhfont is available in commands; polyglossia itself is still loaded last.
+%
+% Chinese has no word-spaces, so TeX won't find linebreak points unless
+% we enable CJK-style breaking. \zh{...} turns it on locally so English
+% text elsewhere isn't affected.
+% Kaiti SC (楷体) — brush-calligraphy regular script, more liturgical
+% than PingFang's modern sans. macOS ships it in the downloadable-font
+% bundle; fontspec will find it at the MobileAsset path.
+\newfontfamily\zhfont[Renderer=HarfBuzz]{Kaiti SC}
+
+% Paleo-Hebrew / Phoenician — for the appendix entry on the
+% original alphabet. Unicode block U+10900–1091F. Noto Sans
+% Phoenician installed as a system font; fontspec finds it by name.
+\newfontfamily\phoenfont{Noto Sans Phoenician}
+% Paleo-Hebrew reads right-to-left like Hebrew. The font switch
+% alone doesn't trigger bidi; \beginR/\endR (XeTeX primitives) do.
+\newcommand{\phoen}[1]{{\phoenfont\beginR #1\endR}}
+\newcommand{\zh}[1]{%
+  \begingroup
+    \XeTeXlinebreaklocale "zh"%
+    \XeTeXlinebreakskip=0pt plus 1pt minus 0.1pt%
+    \zhfont #1%
+  \endgroup
+}
+
+% ---------- Sidenotes ----------
+% Uses \marginpar (not \marginnote) so LaTeX auto-stacks adjacent notes
+% and marginfix prevents them falling off the page bottom.
+%
+% Limitation: \marginpar does NOT work inside boxes (mdframed, minipage,
+% etc). So do not call \sidenote from inside \liturgy, \sungliturgy, or
+% \explainerzh. Anchor it in surrounding plain text instead.
+%
+% Three flavours, one counter:
+%   \sidenote{EN}       — English only
+%   \sidenotezh{ZH}     — Chinese only
+%   \sidenotebi{EN}{ZH} — both, English then Chinese below (one margin note)
+\usepackage{marginfix}  % reflow marginpars that would fall off page
+\newcounter{sidenote}
+\newcommand{\snformat}[1]{\footnotesize\color{marginnote}#1}
+
+\newcommand{\sidenote}[1]{%
+  \refstepcounter{sidenote}%
+  \textsuperscript{\thesidenote}%
+  \marginpar{\snformat{\textsuperscript{\thesidenote}\,#1}}%
+}
+\newcommand{\sidenotezh}[1]{%
+  \refstepcounter{sidenote}%
+  \textsuperscript{\thesidenote}%
+  \marginpar{\snformat{\textsuperscript{\thesidenote}\,\zh{#1}}}%
+}
+\newcommand{\sidenotebi}[2]{%
+  \refstepcounter{sidenote}%
+  \textsuperscript{\thesidenote}%
+  \marginpar{\snformat{\textsuperscript{\thesidenote}\,#1\par\vspace{0.3em}\zh{#2}}}%
+}
+% Same as \sidenotebi but with a manual vertical lift (#1). Use a
+% negative length to push the note up in the margin when it would
+% otherwise fall off the page bottom. Anchor in the text stays put.
+\newcommand{\sidenotebilift}[3]{%
+  \refstepcounter{sidenote}%
+  \textsuperscript{\thesidenote}%
+  \marginpar{\vspace*{#1}\snformat{\textsuperscript{\thesidenote}\,#2\par\vspace{0.3em}\zh{#3}}}%
+}
+% Echo the most recent sidenote's number without creating a new note.
+% Use this in the Chinese paragraph so Chinese readers see which
+% margin note corresponds to the text they're reading.
+\newcommand{\sidenotemark}{\textsuperscript{\thesidenote}}
+
+% ---------- Headers & Footers (progress bar lives here) ----------
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+
+% Track which seder step we're on (1-15)
+\newcounter{sederstep}
+\setcounter{sederstep}{0}
+
+% Per-section paragraph marker. Lets someone at the table say "we're
+% on 4" so non-English readers can find the right Chinese block.
+% Reset at each \sederheading. \p increments and prints; \psame prints
+% the same number again (for the Chinese counterpart of a prose pair).
+\newcounter{paranum}
+\newcommand{\pnumstyle}[1]{%
+  \raisebox{0.1ex}{\tikz\node[draw=gray!60, line width=0.3pt,
+    inner sep=1.2pt, rounded corners=1pt,
+    font=\scriptsize\color{instrtext}] {#1};}%
+}
+\newcommand{\p}{%
+  \refstepcounter{paranum}%
+  \pnumstyle{\theparanum}\hspace{0.4em}\ignorespaces
+}
+\newcommand{\psame}{%
+  \pnumstyle{\theparanum}\hspace{0.4em}\ignorespaces
+}
+
+% The 15-step progress indicator.
+% Label is centered above the squares so the picture's bounding box
+% is symmetric — \fancyfoot[C] then centers the whole thing correctly.
+% Step 11 = Shulchan Orech (dinner).
+% Steps where a cup of wine is drunk: 1 (Kadesh), 5 (end of Maggid),
+% 13 (Barech), 14 (Hallel). These get cup glyphs instead of squares.
+\newcommand{\pbiscup}[1]{0}  % default: not a cup
+\newcommand{\pbsetcup}[1]{\expandafter\def\csname pbcup@#1\endcsname{1}}
+\pbsetcup{1}\pbsetcup{5}\pbsetcup{13}\pbsetcup{14}
+
+\newcommand{\progressbar}{%
+  \begin{tikzpicture}[x=0.32cm, y=0.32cm]
+    \foreach \i in {1,...,15} {
+      \pgfmathsetmacro{\sqx}{\i - 8}  % centers the 15 cells at x=0
+      % pick fill by completed vs not
+      \ifnum\i>\value{sederstep}
+        \def\pbfill{progresstodo}
+      \else
+        \def\pbfill{progressdone}
+      \fi
+      % cup glyph at wine steps, square elsewhere
+      \ifcsname pbcup@\i\endcsname
+        \fill[\pbfill]
+          (\sqx+0.1,0.8) .. controls (\sqx+0.1,0.28) and (\sqx+0.34,0.22) .. (\sqx+0.34,0.05)
+          -- (\sqx+0.34,-0.25) -- (\sqx+0.18,-0.32) -- (\sqx+0.62,-0.32) -- (\sqx+0.46,-0.25)
+          -- (\sqx+0.46,0.05) .. controls (\sqx+0.46,0.22) and (\sqx+0.7,0.28) .. (\sqx+0.7,0.8)
+          -- cycle;
+      \else
+        \fill[\pbfill] (\sqx,0) rectangle ++(0.8,0.8);
+      \fi
+    }
+    % Label above
+    \node[font=\scriptsize\itshape, color=instrtext]
+      at (0.4, 1.8) {progress to dinner · \zh{离晚餐}};
+    % Dinner callout at step 11 (x = 11-8 = 3, center at 3.4)
+    \draw[gray!60, line width=0.3pt] (3.4, 0) -- (3.4, -0.7);
+    \node[anchor=north, font=\tiny\bfseries, color=instrtext]
+      at (3.4, -0.7) {dinner · \zh{晚餐}};
+  \end{tikzpicture}%
+}
+
+\fancyfoot[C]{\progressbar}
+% Page number on the outer edge: left on even (verso), right on odd
+% (recto), so it's always visible when the book is bound.
+\fancyfoot[LE,RO]{\small\thepage}
+
+% Appendix page style — same outer-edge page number, no progress bar
+% (the seder is over).
+\fancypagestyle{appendixplain}{%
+  \fancyhf{}%
+  \renewcommand{\headrulewidth}{0pt}%
+  \fancyfoot[LE,RO]{\small\thepage}%
+}
+
+% ---------- Semantic commands for content ----------
+
+% Start a new seder step. Sets the progress counter & makes a heading.
+%   #1 = step number (1-15)
+%   #2 = Transliterated name (e.g. Kadesh)
+%   #3 = Hebrew name
+%   #4 = Plain English gloss (e.g. "Sanctification over the first cup")
+%   #5 = Chinese (pass {} to omit)
+% Uses adjustwidth* to expand into the outer margin so the heading is
+% centered over the physical page, not just the text block.
+\newcommand{\sederheading}[5]{%
+  \setcounter{sederstep}{#1}%
+  \setcounter{paranum}{0}%
+  \clearpage
+  \label{step:#1}%
+  \begin{adjustwidth*}{0pt}{-\marginskew}
+  \begin{center}
+    {\LARGE\bfseries #2}\\[0.25em]
+    {\Large\texthebrew{#3}}\\[0.35em]
+    {\normalsize\itshape #4}%
+    \if\relax\detokenize{#5}\relax\else
+      \\[0.15em]{\normalsize\zh{#5}}%
+    \fi
+  \end{center}
+  \end{adjustwidth*}
+  \vspace{0.5em}
+}
+
+% Same as \sederheading but no \clearpage — for short steps that
+% should flow together (Urchatz/Karpas/Yachatz, etc.).
+\newcommand{\sederheadingflow}[5]{%
+  \setcounter{sederstep}{#1}%
+  \setcounter{paranum}{0}%
+  \label{step:#1}%
+  \vspace{1.2em}%
+  \begin{adjustwidth*}{0pt}{-\marginskew}
+  \begin{center}
+    {\LARGE\bfseries #2}\\[0.25em]
+    {\Large\texthebrew{#3}}\\[0.35em]
+    {\normalsize\itshape #4}%
+    \if\relax\detokenize{#5}\relax\else
+      \\[0.15em]{\normalsize\zh{#5}}%
+    \fi
+  \end{center}
+  \end{adjustwidth*}
+  \vspace{0.5em}
+}
+
+% A stacked block: Hebrew / transliteration / English / Chinese.
+% Visually grouped with a thin left rule so each unit reads together.
+% Argument order matches reading order of the *source* (easier to write):
+%   #1 = English
+%   #2 = Hebrew
+%   #3 = Transliteration (friendly style)
+%   #4 = Chinese (optional — pass {} to omit)
+% Rendering order is H / T / E / C.
+\usepackage{mdframed}
+\newmdenv[
+  linewidth=0pt,
+  leftline=true, linewidth=0.8pt, linecolor=gray!50,
+  innertopmargin=6pt, innerbottommargin=6pt,
+  innerleftmargin=10pt, innerrightmargin=6pt,
+  skipabove=0.8em, skipbelow=0.8em,
+  leftmargin=0pt, rightmargin=0pt,
+  nobreak=true  % never split a liturgy block across pages
+]{liturgyframe}
+
+% Optional first arg = date/era tag shown top-right (e.g.
+% \liturgy[ca. 200 CE]{...}{...}{...}{...}).
+\newcommand{\liturgy}[5][]{%
+  \refstepcounter{paranum}%
+  \begin{liturgyframe}
+    \noindent\pnumstyle{\theparanum}%
+    \if\relax\detokenize{#1}\relax\else
+      \hfill{\scriptsize\itshape\color{instrtext}#1}%
+    \fi\par\vspace{0.25em}
+    {\large\begin{hebrew}#3\end{hebrew}}\par\vspace{0.2em}
+    \noindent{\itshape\small #4}\par\vspace{0.3em}
+    \noindent #2%
+    \if\relax\detokenize{#5}\relax\else
+      \par\vspace{0.3em}\noindent\zh{#5}%
+    \fi
+  \end{liturgyframe}
+}
+
+% Backward-compat alias for content already written without Chinese
+\newcommand{\triblock}[3]{\liturgy{#1}{#2}{#3}{}}
+
+% A sung passage — light gray box, note glyph INSIDE the box (top-left)
+% so it can't collide with margin sidenotes.
+\newmdenv[
+  backgroundcolor=songbg,
+  linewidth=0pt,
+  innertopmargin=8pt, innerbottommargin=8pt,
+  innerleftmargin=10pt, innerrightmargin=8pt,
+  skipabove=0.8em, skipbelow=0.8em,
+  nobreak=true
+]{songbox}
+
+% Optional first arg = title shown next to the ♪ glyph (e.g.
+% \sungliturgy[V'hi She'amda]{...}{...}{...}{...}). Defaults empty.
+\newcommand{\sungliturgy}[5][]{%
+  \refstepcounter{paranum}%
+  \begin{songbox}
+    \noindent\pnumstyle{\theparanum}\hspace{0.6em}%
+      \noteglyph\hspace{0.5em}%
+      {\small\itshape\color{instrtext}sung%
+       \if\relax\detokenize{#1}\relax\else
+         \hspace{0.4em}·\hspace{0.4em}{\upshape\scshape #1}%
+       \fi}\par\vspace{0.3em}
+    {\large\begin{hebrew}#3\end{hebrew}}\par\vspace{0.2em}
+    \noindent{\itshape\small #4}\par\vspace{0.3em}
+    \noindent #2%
+    \if\relax\detokenize{#5}\relax\else
+      \par\vspace{0.3em}\noindent\zh{#5}%
+    \fi
+  \end{songbox}
+}
+
+% Backward-compat alias
+\newcommand{\sungtriblock}[3]{\sungliturgy{#1}{#2}{#3}{}}
+
+% Wide variants — extend into the margin column for pages that have
+% no sidenotes (Dayenu, Echad Mi Yodeya, Chad Gadya, etc.).
+% adjustwidth* flips on verso so the extension is always outward.
+\newcommand{\liturgywide}[4]{%
+  \begin{adjustwidth*}{0pt}{-\marginskew}%
+  \liturgy{#1}{#2}{#3}{#4}%
+  \end{adjustwidth*}%
+}
+\newcommand{\sungliturgywide}[4]{%
+  \begin{adjustwidth*}{0pt}{-\marginskew}%
+  \sungliturgy{#1}{#2}{#3}{#4}%
+  \end{adjustwidth*}%
+}
+
+% Eighth-note glyph
+\newcommand{\noteglyph}{%
+  \begin{tikzpicture}[scale=0.22]
+    \fill (0,0) ellipse (0.5 and 0.35);           % note head
+    \draw[line width=0.5pt] (0.5,0) -- (0.5,3);   % stem
+    \draw[line width=0.5pt] (0.5,3) .. controls (1.2,2.8) and (1.2,2.2) .. (0.9,1.8); % flag
+  \end{tikzpicture}%
+}
+
+% Wine glass silhouette (B&W, TikZ). #1 = scale factor.
+\newcommand{\cupglyph}[1][0.35]{%
+  \begin{tikzpicture}[scale=#1]
+    \fill (-1,2) .. controls (-1,0.3) and (-0.15,0.1) .. (-0.15,-0.6)
+          -- (-0.15,-1.8) -- (-0.7,-2) -- (0.7,-2) -- (0.15,-1.8)
+          -- (0.15,-0.6) .. controls (0.15,0.1) and (1,0.3) .. (1,2) -- cycle;
+  \end{tikzpicture}%
+}
+
+% Cup-of-wine margin marker. Single glyph + number in the margin,
+% placed at each of the four drinking moments. Anchors to the
+% instruction that follows. #1 = cup number (1..4).
+\newcommand{\drinkcup}[1]{%
+  \marginpar{\centering
+    \cupglyph[0.5]\\[0.15em]
+    {\small\bfseries cup #1}\\
+    {\footnotesize\zh{第#1杯}}%
+  }%
+}
+
+% Leader/stage instructions (what to do, not what to say).
+%   #1 = English (pass {} to omit — Chinese-only instruction)
+%   #2 = Chinese (pass {} to omit)
+\newcommand{\instruction}[2]{%
+  \par\vspace{0.4em}%
+  {\small\itshape\color{instrtext}%
+    \if\relax\detokenize{#1}\relax\else #1\fi
+    \if\relax\detokenize{#2}\relax\else
+      \if\relax\detokenize{#1}\relax\else\par\vspace{0.1em}\fi
+      \zh{#2}%
+    \fi}%
+  \par\vspace{0.4em}%
+}
+
+% Convenience: inline Hebrew in an English sentence
+\newcommand{\heb}[1]{\texthebrew{#1}}
+
+% A Chinese-first explainer box, for context the English readers
+% already have. Small English summary line at the top so everyone
+% knows what this section covers.
+%   #1 = one-line English summary of what's being explained
+%   #2 = Chinese explanatory text
+\newmdenv[
+  linewidth=0.5pt, linecolor=gray!60,
+  roundcorner=2pt,
+  innertopmargin=8pt, innerbottommargin=8pt,
+  innerleftmargin=10pt, innerrightmargin=10pt,
+  skipabove=1em, skipbelow=1em,
+  nobreak=true
+]{explainerframe}
+
+\newcommand{\explainerzh}[2]{%
+  \begin{explainerframe}
+    {\scriptsize\itshape\color{instrtext}[For newcomers — #1]}\par\vspace{0.4em}
+    \zh{#2}
+  \end{explainerframe}
+}
+
+% ---------- Appendix entries (numbered in Roman numerals) ----------
+% \appentry{label}{Title} — prints "III. Title" and sets a label.
+% \appref{label} — prints "[Appendix III]" for cross-refs from main
+% text. Roman numerals distinguish appendix refs from the arabic
+% sidenote numbers.
+\newcounter{appendixentry}
+\renewcommand{\theappendixentry}{\Roman{appendixentry}}
+\newcommand{\appentry}[2]{%
+  \refstepcounter{appendixentry}%
+  \label{app:#1}%
+  \textbf{\theappendixentry.~#2}%
+}
+\newcommand{\appref}[1]{[Appendix~\ref{app:#1}]}
+
+% ---------- Supplement page templates ----------
+
+% Hero of Freedom page.
+% Each supplement gets its own page (\clearpage before and after).
+%   #1 = Name
+%   #2 = Short tagline (e.g., "Hong Kong · Press Freedom · Sentenced 2024")
+%   #3 = Image path (or empty {})
+%   #4 = Body text
+\newcommand{\heropage}[4]{%
+  \clearpage
+  % Supplement pages use a distinct visual frame
+  \thispagestyle{fancy}% keep footer/progress bar
+  \begin{center}
+    \rule{\textwidth}{1pt}\\[0.5em]
+    {\small\scshape Heroes of Freedom · 2026}\\[0.8em]
+    {\LARGE\bfseries #1}\\[0.3em]
+    {\small #2}\\[0.8em]
+    \rule{0.4\textwidth}{0.5pt}
+  \end{center}
+  \vspace{0.5em}
+  \ifx&#3&% no image given
+  \else
+    \begin{center}
+      \includegraphics[width=0.5\textwidth]{#3}
+    \end{center}
+    \vspace{0.5em}
+  \fi
+  #4
+  \par\vspace{1em}
+  \begin{center}\rule{\textwidth}{1pt}\end{center}
+  \clearpage
+}
+
+% Reflection / challenge page — similar frame, different header
+\newcommand{\reflectionpage}[2]{%
+  \clearpage
+  \thispagestyle{fancy}
+  \begin{center}
+    \rule{\textwidth}{1pt}\\[0.5em]
+    {\small\scshape A Question for the Table}\\[0.8em]
+    {\Large\bfseries #1}\\[0.5em]
+    \rule{0.4\textwidth}{0.5pt}
+  \end{center}
+  \vspace{0.8em}
+  #2
+  \par\vspace{1em}
+  \begin{center}\rule{\textwidth}{1pt}\end{center}
+  \clearpage
+}
+
+% ---------- Misc ----------
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.4em}
+\raggedbottom
+
+% ======================================================================
+% Languages — MUST BE LAST.
+% polyglossia loads bidi when Hebrew is declared, and bidi insists that
+% color/graphics/hyperref/etc are all loaded before it. Keep this at
+% the bottom of the preamble to avoid loading-order errors.
+% ======================================================================
+\usepackage{polyglossia}
+\setmainlanguage{english}
+\setotherlanguage{hebrew}
+
+% Hebrew font — try these in order of preference:
+%   1. SBL Hebrew (best nikud) — https://www.sbl-site.org/educational/biblicalfonts.aspx
+%   2. Ezra SIL   (free, good) — https://software.sil.org/ezra/
+%   3. Arial Hebrew (ships with macOS, acceptable)
+% Change the name below if compilation fails with "font not found".
+% Renderer=HarfBuzz ensures nikud position correctly under LuaLaTeX.
+\newfontfamily\hebrewfont[Script=Hebrew,Renderer=HarfBuzz]{SBL Hebrew}

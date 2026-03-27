@@ -101,13 +101,10 @@
       \zhfont #1%
     \endgroup}
 \else
-  % LuaTeX path — crude but functional. For proper CJK, use luatexja.
-  \newcommand{\zh}[1]{%
-    \begingroup
-      \zhfont
-      \spaceskip=0pt plus 0.5pt%
-      #1%
-    \endgroup}
+  % LuaTeX: CJK line-breaking via Lua callback (loaded below).
+  % The \zh macro just switches font; breaking happens at node level.
+  \newcommand{\zh}[1]{{\zhfont #1}}
+  \directlua{dofile("lualatex/cjk-break.lua")}
 \fi
 
 % Paleo-Hebrew RTL — engine-specific.

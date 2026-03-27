@@ -1,21 +1,23 @@
 -- hebrew-stretch.lua
--- Otiyot rechavot (wide letters) for justification.
+-- Otiyot rechavot (wide-letter justification) for LuaTeX.
 --
--- SBL Hebrew has hand-drawn .wide variants for the traditional
--- stretchable letters (א ד ה כ ל ם ר ת). This hooks
--- post_linebreak_filter: after TeX has broken paragraphs into
--- lines, for any line that used stretch (underfull), swap some
--- stretchable glyphs for their wide variants to absorb the slack.
+-- SBL Hebrew ships hand-drawn .wide variants for the traditional
+-- stretchable letters. This hooks post_linebreak_filter: for each
+-- line that used stretch, swap one stretchable glyph for its .wide
+-- variant, then fine-tune with expansion_factor to absorb the
+-- exact remaining slack. Result: justified Hebrew with scribal
+-- wide letters instead of padded word-space.
 --
--- This is the real thing — the wide glyphs are designed by the
--- font author with extended horizontal strokes and unchanged
--- verticals, the way a scribe would draw them.
+-- The wide variants have correct proportions (extended horizontal
+-- strokes, unchanged verticals — the way a sofer draws them).
+-- Expansion on top is small and applied to an already-correct
+-- shape, so distortion is minimal.
 
 local glyph_id = node.id("glyph")
 local hlist_id = node.id("hlist")
 local glue_id  = node.id("glue")
 
--- Unicode → wide-glyph-name mapping (SBL Hebrew's naming).
+-- Unicode → .wide glyph name (SBL Hebrew's naming scheme).
 local wide_names = {
   [0x05D0] = "uni05D0.wide",  -- א alef
   [0x05D3] = "uni05D3.wide",  -- ד dalet
@@ -27,68 +29,94 @@ local wide_names = {
   [0x05EA] = "uni05EA.wide",  -- ת tav
 }
 
--- Per-font cache: base glyph id → wide glyph id.
--- Populated lazily the first time we see a font.
+-- Per-font cache: for each font id, map base char → {wide_slot, gain}.
 local font_cache = {}
 
 local function get_wide_map(fid)
-  if font_cache[fid] then return font_cache[fid] end
-  local m = {}
+  local m = font_cache[fid]
+  if m then return m end
+  m = {}
+  font_cache[fid] = m
   local fdata = font.getfont(fid)
-  if not fdata or not fdata.characters then
-    font_cache[fid] = m
-    return m
-  end
-  -- Build name→slot index for this font.
+  if not (fdata and fdata.characters) then return m end
+  -- Build glyph-name → slot index.
   local name_to_slot = {}
   for slot, chardata in pairs(fdata.characters) do
     if chardata.name then name_to_slot[chardata.name] = slot end
   end
-  -- Map each stretchable char's slot to its .wide slot.
   for ucode, widename in pairs(wide_names) do
-    local base_slot = fdata.characters[ucode] and ucode
+    local base = fdata.characters[ucode]
     local wide_slot = name_to_slot[widename]
-    if base_slot and wide_slot then
-      local base_w = fdata.characters[base_slot].width or 0
-      local wide_w = fdata.characters[wide_slot].width or 0
-      m[base_slot] = {slot = wide_slot, gain = wide_w - base_w}
+    if base and wide_slot then
+      local wide = fdata.characters[wide_slot]
+      m[ucode] = {
+        slot = wide_slot,
+        gain = (wide.width or 0) - (base.width or 0),
+        wide_w = wide.width or 0,
+      }
     end
   end
-  font_cache[fid] = m
   return m
 end
 
--- After line breaking: for each line, if it's stretched, swap
--- stretchable glyphs for wide variants until the slack is gone
--- (or we run out of candidates).
+-- Sum finite stretch in a line (scaled points).
+local function line_slack(line)
+  if line.glue_sign ~= 1 or line.glue_order ~= 0 then
+    return 0  -- not stretched, or infinite stretch (fil/fill)
+  end
+  local total_stretch = 0
+  for g in node.traverse_id(glue_id, line.head) do
+    if g.stretch_order == 0 then
+      total_stretch = total_stretch + g.stretch
+    end
+  end
+  return total_stretch * line.glue_set
+end
+
+-- Minimum slack (sp) before we bother stretching a letter.
+-- Below this, word-space handles it fine. ~1.5pt.
+local MIN_SLACK = 1.5 * 65536
+
+-- Cap expansion so we don't grotesquely distort. 30% max.
+local MAX_EXPANSION = 300
+
 local function widen_lines(head, groupcode)
   for line in node.traverse_id(hlist_id, head) do
-    -- glue_set > 0 and glue_sign == 1 means the line is stretched.
-    if line.glue_sign == 1 and line.glue_set > 0 then
-      -- How much stretch did this line use? (in scaled points)
-      -- glue_set is the ratio; we want the actual excess.
-      -- Simplest heuristic: keep swapping until glue_set drops.
-      -- We'll iterate glyphs, swap the first swappable one, and
-      -- let repacking handle the rest. Do a bounded number of
-      -- swaps per line so we don't over-widen.
-      local swaps = 0
+    local slack = line_slack(line)
+    if slack > MIN_SLACK then
+      -- Find the last stretchable glyph in the line (RTL text:
+      -- "last" in node order is visually leftmost, which reads as
+      -- end-of-line — the traditional spot for a stretched letter).
+      local target, target_w = nil, nil
       for g in node.traverse_id(glyph_id, line.head) do
         local wmap = get_wide_map(g.font)
         local w = wmap[g.char]
         if w and w.gain > 0 then
-          g.char = w.slot
-          swaps = swaps + 1
-          if swaps >= 2 then break end  -- at most 2 wide letters/line
+          target, target_w = g, w
         end
       end
-      -- Repack the line so widths recalculate.
-      if swaps > 0 then
-        local new = node.hpack(line.head, line.width, "exactly")
-        new.head = line.head  -- keep the list, just recompute
-        line.glue_set  = new.glue_set
-        line.glue_sign = new.glue_sign
-        line.glue_order = new.glue_order
-        node.free(new)
+      if target then
+        -- Swap to wide variant.
+        target.char = target_w.slot
+        local remaining = slack - target_w.gain
+        -- Fine-tune with expansion_factor (thousandths).
+        -- rendered_w = wide_w * (1 + ef/1000), so
+        -- ef = 1000 * remaining / wide_w
+        if remaining ~= 0 and target_w.wide_w > 0 then
+          local ef = math.floor(1000 * remaining / target_w.wide_w)
+          -- Clamp. Negative ef shrinks (if wide overshot); cap
+          -- positive so we don't distort past recognizability.
+          if ef > MAX_EXPANSION then ef = MAX_EXPANSION end
+          if ef < -MAX_EXPANSION then ef = -MAX_EXPANSION end
+          target.expansion_factor = ef
+        end
+        -- Repack so glue_set recalculates with new content width.
+        local repacked = node.hpack(line.head, line.width, "exactly")
+        line.glue_set   = repacked.glue_set
+        line.glue_sign  = repacked.glue_sign
+        line.glue_order = repacked.glue_order
+        repacked.head = nil  -- don't free our nodes
+        node.free(repacked)
       end
     end
   end
@@ -102,4 +130,4 @@ luatexbase.add_to_callback(
 )
 
 texio.write_nl("hebrew-stretch.lua: otiyot rechavot enabled "
-  .. "(using .wide glyph variants)")
+  .. "(wide variant + expansion fine-tuning)")

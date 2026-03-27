@@ -22,7 +22,32 @@
 % warmth. Pairs with SBL Hebrew and Kaiti SC — all three have a
 % pre-industrial, pen-made character. Variable font; fontspec
 % auto-selects Bold/Italic from the weight axis.
-\setmainfont{EB Garamond}
+% ======================================================================
+% Engine + font-source detection.
+% One preamble, two engines (XeTeX via tectonic locally, LuaLaTeX on
+% Overleaf for Hebrew letter-stretching). Fonts load by path if
+% fonts/ is populated, by system name otherwise.
+% ======================================================================
+\usepackage{iftex}
+% Detect font source: if Kaiti SC is a system font we're on the
+% author's Mac (local build). Otherwise assume Overleaf and load
+% from fonts/. Kaiti SC is the tell because it's macOS-only.
+\newif\iffontsbypath
+\IfFontExistsTF{Kaiti SC}{\fontsbypathfalse}{\fontsbypathtrue}
+
+\iffontsbypath
+  % Overleaf / portable: load from fonts/ directory.
+  \setmainfont{EBGaramond}[
+    Path=fonts/, Extension=.ttf,
+    UprightFont=*-Regular, ItalicFont=*-Italic,
+    % Variable font doesn't expose separate Bold file; fake it.
+    BoldFont=*-Regular, BoldFeatures={FakeBold=1.2},
+    BoldItalicFont=*-Italic, BoldItalicFeatures={FakeBold=1.2},
+  ]
+\else
+  % Local build: system-installed fonts.
+  \setmainfont{EB Garamond}
+\fi
 
 % ---------- Page-aware margins (for centering headings over full page) --------
 % adjustwidth* flips automatically on verso pages.
@@ -48,31 +73,54 @@
 \definecolor{progressdone}{gray}{0.2}
 \definecolor{progresstodo}{gray}{0.85}
 
-% Chinese font — macOS ships PingFang SC (simplified). Defined early so
-% \zhfont is available in commands; polyglossia itself is still loaded last.
-%
-% Chinese has no word-spaces, so TeX won't find linebreak points unless
-% we enable CJK-style breaking. \zh{...} turns it on locally so English
-% text elsewhere isn't affected.
-% Kaiti SC (楷体) — brush-calligraphy regular script, more liturgical
-% than PingFang's modern sans. macOS ships it in the downloadable-font
-% bundle; fontspec will find it at the MobileAsset path.
-\newfontfamily\zhfont[Renderer=HarfBuzz]{Kaiti SC}
+% Chinese + Phoenician fonts — same path-vs-system conditional.
+% Kaiti SC is macOS-bundled and NOT redistributable; for the
+% fonts-by-path build, substitute a free kai-style font. Put your
+% chosen TTF in fonts/ChineseKai.ttf (AR PL KaitiM GB or similar).
+\iffontsbypath
+  \newfontfamily\zhfont[Path=fonts/, Extension=.ttf]{ChineseKai}
+  \newfontfamily\phoenfont[Path=fonts/, Extension=.ttf]{NotoSansPhoenician}
+\else
+  \newfontfamily\zhfont[Renderer=HarfBuzz]{Kaiti SC}
+  \newfontfamily\phoenfont{Noto Sans Phoenician}
+\fi
 
-% Paleo-Hebrew / Phoenician — for the appendix entry on the
-% original alphabet. Unicode block U+10900–1091F. Noto Sans
-% Phoenician installed as a system font; fontspec finds it by name.
-\newfontfamily\phoenfont{Noto Sans Phoenician}
-% Paleo-Hebrew reads right-to-left like Hebrew. The font switch
-% alone doesn't trigger bidi; \beginR/\endR (XeTeX primitives) do.
-\newcommand{\phoen}[1]{{\phoenfont\beginR #1\endR}}
-\newcommand{\zh}[1]{%
-  \begingroup
-    \XeTeXlinebreaklocale "zh"%
-    \XeTeXlinebreakskip=0pt plus 1pt minus 0.1pt%
-    \zhfont #1%
-  \endgroup
-}
+% Chinese line-breaking — engine-specific.
+% XeTeX: \XeTeXlinebreaklocale enables CJK break-after-every-char.
+% LuaTeX: no equivalent primitive; allow breaks via interchar glue.
+\ifxetex
+  \newcommand{\zh}[1]{%
+    \begingroup
+      \XeTeXlinebreaklocale "zh"%
+      \XeTeXlinebreakskip=0pt plus 1pt minus 0.1pt%
+      \zhfont #1%
+    \endgroup}
+\else
+  % LuaTeX path — crude but functional. For proper CJK, use luatexja.
+  \newcommand{\zh}[1]{%
+    \begingroup
+      \zhfont
+      \spaceskip=0pt plus 0.5pt%
+      #1%
+    \endgroup}
+\fi
+
+% Paleo-Hebrew RTL — engine-specific.
+% XeTeX: \beginR/\endR primitives. LuaTeX: luabidi's \RLE (loaded
+% via polyglossia at end of preamble; we use \bgroup\textdir TRT
+% directly since the primitive is available earlier).
+\ifxetex
+  \newcommand{\phoen}[1]{{\phoenfont\beginR #1\endR}}
+\else
+  \newcommand{\phoen}[1]{{\phoenfont\textdir TRT #1}}
+\fi
+
+% ---------- [LuaTeX only] Hebrew letter stretching ----------
+% Otiyot rechavot — the scribal practice of stretching ה ד ל ר ת
+% etc. to justify lines. Only LuaTeX has the node-level hook.
+\ifluatex
+  \directlua{dofile("lualatex/hebrew-stretch.lua")}
+\fi
 
 % ---------- Sidenotes ----------
 % Uses \marginpar (not \marginnote) so LaTeX auto-stacks adjacent notes
@@ -488,4 +536,8 @@
 %   3. Arial Hebrew (ships with macOS, acceptable)
 % Change the name below if compilation fails with "font not found".
 % Renderer=HarfBuzz ensures nikud position correctly under LuaLaTeX.
-\newfontfamily\hebrewfont[Script=Hebrew,Renderer=HarfBuzz]{SBL Hebrew}
+\iffontsbypath
+  \newfontfamily\hebrewfont[Path=fonts/, Extension=.ttf, Script=Hebrew]{SBLHebrew}
+\else
+  \newfontfamily\hebrewfont[Script=Hebrew,Renderer=HarfBuzz]{SBL Hebrew}
+\fi

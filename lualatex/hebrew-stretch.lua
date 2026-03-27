@@ -37,25 +37,49 @@ local function get_wide_map(fid)
   if m then return m end
   m = {}
   font_cache[fid] = m
+  stats.fonts_mapped = stats.fonts_mapped + 1
   local fdata = font.getfont(fid)
-  if not (fdata and fdata.characters) then return m end
-  -- Build glyph-name → slot index.
-  local name_to_slot = {}
-  for slot, chardata in pairs(fdata.characters) do
-    if chardata.name then name_to_slot[chardata.name] = slot end
+  if not (fdata and fdata.characters) then
+    texio.write_nl("hebrew-stretch: font "..fid.." has no characters table")
+    return m
   end
+  -- Build glyph-name → slot index. Try both .name and .tounicode/.index
+  -- since luaotfload's table shape varies.
+  local name_to_slot = {}
+  local found_names = 0
+  for slot, chardata in pairs(fdata.characters) do
+    if chardata.name then
+      name_to_slot[chardata.name] = slot
+      found_names = found_names + 1
+    end
+  end
+  -- If the font has .wide variants via GSUB, they may not be in
+  -- .characters. Try the resources.unicodes path.
+  local res = fdata.resources
+  if res and res.unicodes then
+    for name, slot in pairs(res.unicodes) do
+      name_to_slot[name] = slot
+    end
+  end
+  local mapped = 0
   for ucode, widename in pairs(wide_names) do
     local base = fdata.characters[ucode]
     local wide_slot = name_to_slot[widename]
     if base and wide_slot then
       local wide = fdata.characters[wide_slot]
-      m[ucode] = {
-        slot = wide_slot,
-        gain = (wide.width or 0) - (base.width or 0),
-        wide_w = wide.width or 0,
-      }
+      if wide then
+        m[ucode] = {
+          slot = wide_slot,
+          gain = (wide.width or 0) - (base.width or 0),
+          wide_w = wide.width or 0,
+        }
+        mapped = mapped + 1
+      end
     end
   end
+  texio.write_nl(string.format(
+    "hebrew-stretch: font %d (%s): %d names, %d wide variants mapped",
+    fid, (fdata.name or "?"), found_names, mapped))
   return m
 end
 
@@ -82,8 +106,10 @@ local MAX_EXPANSION = 300
 
 local function widen_lines(head, groupcode)
   for line in node.traverse_id(hlist_id, head) do
+    stats.lines_seen = stats.lines_seen + 1
     local slack = line_slack(line)
     if slack > MIN_SLACK then
+      stats.lines_stretched = stats.lines_stretched + 1
       -- Find the last stretchable glyph in the line (RTL text:
       -- "last" in node order is visually leftmost, which reads as
       -- end-of-line — the traditional spot for a stretched letter).
@@ -96,6 +122,7 @@ local function widen_lines(head, groupcode)
         end
       end
       if target then
+        stats.swaps = stats.swaps + 1
         -- Swap to wide variant.
         target.char = target_w.slot
         local remaining = slack - target_w.gain
@@ -129,5 +156,13 @@ luatexbase.add_to_callback(
   "hebrew_stretch.otiyot_rechavot"
 )
 
-texio.write_nl("hebrew-stretch.lua: otiyot rechavot enabled "
+texio.write_nl("hebrew-stretch.lua LOADED: otiyot rechavot enabled "
   .. "(wide variant + expansion fine-tuning)")
+
+-- Debug counter, printed at end of run.
+local stats = {lines_seen=0, lines_stretched=0, swaps=0, fonts_mapped=0}
+luatexbase.add_to_callback("wrapup_run", function()
+  texio.write_nl(string.format(
+    "hebrew-stretch STATS: %d lines seen, %d stretched, %d swaps, %d fonts mapped",
+    stats.lines_seen, stats.lines_stretched, stats.swaps, stats.fonts_mapped))
+end, "hebrew_stretch.stats")

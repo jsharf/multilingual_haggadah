@@ -10,6 +10,7 @@
   outer=2.0in,          % wide outer margin for sidenotes
   top=0.9in,
   bottom=1.1in,
+  footskip=48pt,  % room for the progress-bar footer
   marginparwidth=1.6in,
   marginparsep=0.2in   % gives 0.2in clearance to page edge —
                        % above FedEx's 1/8in floor, visually anchored
@@ -80,6 +81,8 @@
 % fonts-by-path build, substitute a free kai-style font. Put your
 % chosen TTF in fonts/ChineseKai.ttf (AR PL KaitiM GB or similar).
 \iffontsbypath
+  % ChineseKai.ttf is Kaiti SC Regular extracted from the macOS
+  % collection (not in git; upload to Overleaf manually).
   \newfontfamily\zhfont[Path=fonts/, Extension=.ttf]{ChineseKai}
   \newfontfamily\phoenfont[Path=fonts/, Extension=.ttf]{NotoSansPhoenician}
 \else

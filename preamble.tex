@@ -327,7 +327,7 @@
     \if\relax\detokenize{#1}\relax\else
       \hfill{\scriptsize\itshape\color{instrtext}#1}%
     \fi\par\vspace{0.25em}
-    {\large\begin{hebrew}#3\end{hebrew}}\par\vspace{0.2em}
+    {\large\ifluatex\rightskip=1.5em\fi\begin{hebrew}#3\end{hebrew}}\par\vspace{0.2em}
     \noindent{\itshape\small #4}\par\vspace{0.3em}
     \noindent #2%
     \if\relax\detokenize{#5}\relax\else
@@ -361,7 +361,7 @@
        \if\relax\detokenize{#1}\relax\else
          \hspace{0.4em}·\hspace{0.4em}{\upshape\scshape #1}%
        \fi}\par\vspace{0.3em}
-    {\large\begin{hebrew}#3\end{hebrew}}\par\vspace{0.2em}
+    {\large\ifluatex\rightskip=1.5em\fi\begin{hebrew}#3\end{hebrew}}\par\vspace{0.2em}
     \noindent{\itshape\small #4}\par\vspace{0.3em}
     \noindent #2%
     \if\relax\detokenize{#5}\relax\else

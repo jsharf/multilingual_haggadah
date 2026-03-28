@@ -131,9 +131,22 @@ local MAX_EXPANSION = 300
 local SLACK_PER_LETTER = 4 * 65536
 
 local function widen_lines(head, groupcode)
+  -- Count lines in this paragraph. Single-line paragraphs
+  -- (titles, inline Hebrew) shouldn't get fil-stretching.
+  local line_count = 0
+  local last_line = nil
+  for line in node.traverse_id(hlist_id, head) do
+    line_count = line_count + 1
+    last_line = line
+  end
   for line in node.traverse_id(hlist_id, head) do
     stats.lines_seen = stats.lines_seen + 1
     local slack, is_fil = line_slack(line)
+    -- Skip fil-stretching for single-line paragraphs (titles) and
+    -- for the last line of any paragraph (legitimate \parfillskip).
+    if is_fil and (line_count == 1 or line == last_line) then
+      slack = 0
+    end
     if slack > MIN_SLACK then
       -- Collect all stretchable candidates in the line.
       local candidates = {}
@@ -162,6 +175,9 @@ local function widen_lines(head, groupcode)
         for i = 1, n do
           local c = candidates[i]
           c.node.char = c.w.slot
+          -- Changing .char doesn't auto-update .width; set it so
+          -- the repack measures correctly.
+          c.node.width = c.w.wide_w
           stats.swaps = stats.swaps + 1
           local remaining = per - c.w.gain
           if remaining ~= 0 and c.w.wide_w > 0 then
@@ -169,6 +185,8 @@ local function widen_lines(head, groupcode)
             if ef > MAX_EXPANSION then ef = MAX_EXPANSION end
             if ef < -MAX_EXPANSION then ef = -MAX_EXPANSION end
             c.node.expansion_factor = ef
+            -- Width with expansion applied, for accurate repack.
+            c.node.width = math.floor(c.w.wide_w * (1000 + ef) / 1000)
           end
         end
         if is_fil then kill_fil(line) end

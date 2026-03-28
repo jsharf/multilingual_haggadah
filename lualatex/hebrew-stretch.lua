@@ -20,16 +20,19 @@ local glue_id  = node.id("glue")
 -- Debug counters (declared early so closures capture them).
 local stats = {lines_seen=0, lines_stretched=0, swaps=0, fonts_mapped=0}
 
--- Unicode → .wide glyph name (SBL Hebrew's naming scheme).
+-- Unicode → .wide glyph name + aesthetic priority.
+-- Higher priority = preferred for stretching. Scribal tradition
+-- favors letters with clean horizontal strokes that stay legible
+-- when wide. ה ת ד ר are the classics; א כ less so.
 local wide_names = {
-  [0x05D0] = "uni05D0.wide",  -- א alef
-  [0x05D3] = "uni05D3.wide",  -- ד dalet
-  [0x05D4] = "uni05D4.wide",  -- ה he
-  [0x05DB] = "uni05DB.wide",  -- כ kaf
-  [0x05DC] = "uni05DC.wide",  -- ל lamed
-  [0x05DD] = "uni05DD.wide",  -- ם final mem
-  [0x05E8] = "uni05E8.wide",  -- ר resh
-  [0x05EA] = "uni05EA.wide",  -- ת tav
+  [0x05D4] = {name="uni05D4.wide", pri=5},  -- ה he     (best)
+  [0x05EA] = {name="uni05EA.wide", pri=5},  -- ת tav
+  [0x05D3] = {name="uni05D3.wide", pri=4},  -- ד dalet
+  [0x05E8] = {name="uni05E8.wide", pri=4},  -- ר resh
+  [0x05DC] = {name="uni05DC.wide", pri=3},  -- ל lamed
+  [0x05DD] = {name="uni05DD.wide", pri=3},  -- ם final mem
+  [0x05DB] = {name="uni05DB.wide", pri=2},  -- כ kaf
+  [0x05D0] = {name="uni05D0.wide", pri=1},  -- א alef   (last resort)
 }
 
 -- Per-font cache: for each font id, map base char → {wide_slot, gain}.
@@ -52,10 +55,10 @@ local function get_wide_map(fid)
   if not fdata.characters[0x05D0] then return m end
 
   local mapped = 0
-  for ucode, widename in pairs(wide_names) do
+  for ucode, spec in pairs(wide_names) do
     local base = fdata.characters[ucode]
     if base then
-      local wide_slot = slot_of_name and slot_of_name(fid, widename)
+      local wide_slot = slot_of_name and slot_of_name(fid, spec.name)
       if wide_slot then
         -- For width, prefer the characters table; fall back to
         -- querying the font directly.
@@ -72,6 +75,7 @@ local function get_wide_map(fid)
           slot = wide_slot,
           gain = wide_w - (base.width or 0),
           wide_w = wide_w,
+          pri = spec.pri,
         }
         mapped = mapped + 1
       end
@@ -149,11 +153,14 @@ local function widen_lines(head, groupcode)
           math.max(1, math.ceil(slack / SLACK_PER_LETTER))
         )
         local per = slack / n
-        -- Pick n candidates spread across the line (every kth).
-        local step = #candidates / n
+        -- Sort by priority (high first), then by position (spread
+        -- across line). Take top n.
+        table.sort(candidates, function(a,b)
+          if a.w.pri ~= b.w.pri then return a.w.pri > b.w.pri end
+          return false  -- stable: keep line order within same pri
+        end)
         for i = 1, n do
-          local idx = math.min(#candidates, math.floor((i-0.5)*step)+1)
-          local c = candidates[idx]
+          local c = candidates[i]
           c.node.char = c.w.slot
           stats.swaps = stats.swaps + 1
           local remaining = per - c.w.gain

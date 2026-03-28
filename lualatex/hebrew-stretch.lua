@@ -142,9 +142,17 @@ local function widen_lines(head, groupcode)
   for line in node.traverse_id(hlist_id, head) do
     stats.lines_seen = stats.lines_seen + 1
     local slack, is_fil = line_slack(line)
-    -- Skip fil-stretching for single-line paragraphs (titles) and
-    -- for the last line of any paragraph (legitimate \parfillskip).
+    -- Skip fil-stretching for: single-line paragraphs (titles),
+    -- the last line of any paragraph (\parfillskip), and lines
+    -- where slack is a large fraction of width (short song verses
+    -- — forcing these to justify looks bad no matter what absorbs
+    -- the slack).
     if is_fil and (line_count == 1 or line == last_line) then
+      slack = 0
+    end
+    -- Don't attempt to justify if slack > 20% of line width.
+    -- Short verses stay ragged; nearly-full lines get stretched.
+    if slack > line.width * 0.20 then
       slack = 0
     end
     if slack > MIN_SLACK then

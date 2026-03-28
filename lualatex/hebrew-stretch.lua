@@ -84,66 +84,93 @@ local function get_wide_map(fid)
   return m
 end
 
--- Sum finite stretch in a line (scaled points).
+-- Calculate slack in a line (sp). Handles two cases:
+--   1. Finite-stretch lines (normal justification): slack is
+--      glue_set × total finite stretch.
+--   2. Fil-padded lines (\\-broken song verses): slack is
+--      target width − natural width. We also kill the fil glue
+--      so the stretched letters actually fill the line.
 local function line_slack(line)
-  if line.glue_sign ~= 1 or line.glue_order ~= 0 then
-    return 0  -- not stretched, or infinite stretch (fil/fill)
-  end
-  local total_stretch = 0
-  for g in node.traverse_id(glue_id, line.head) do
-    if g.stretch_order == 0 then
-      total_stretch = total_stretch + g.stretch
+  if line.glue_sign ~= 1 then return 0, false end
+  if line.glue_order == 0 then
+    -- Finite stretch: sum it up.
+    local total = 0
+    for g in node.traverse_id(glue_id, line.head) do
+      if g.stretch_order == 0 then
+        total = total + g.stretch
+      end
     end
+    return total * line.glue_set, false
+  else
+    -- Fil-padded: natural width vs target.
+    local natural = node.dimensions(line.head)
+    local slack = line.width - natural
+    return slack, true  -- true = needs fil glue zeroed
   end
-  return total_stretch * line.glue_set
 end
 
--- Minimum slack (sp) before we bother stretching a letter.
--- Lowered for testing; raise if it over-stretches.
-local MIN_SLACK = 0.5 * 65536
+local function kill_fil(line)
+  for g in node.traverse_id(glue_id, line.head) do
+    if g.stretch_order > 0 then
+      g.stretch = 0
+      g.stretch_order = 0
+    end
+  end
+end
 
--- Cap expansion so we don't grotesquely distort. 30% max.
+-- Minimum slack before we bother.
+local MIN_SLACK = 0.5 * 65536
+-- Per-letter expansion cap (thousandths). 30% max distortion.
 local MAX_EXPANSION = 300
+-- How much slack one wide-letter swap comfortably handles (sp).
+-- Used to decide how many letters to stretch. ~4pt.
+local SLACK_PER_LETTER = 4 * 65536
 
 local function widen_lines(head, groupcode)
   for line in node.traverse_id(hlist_id, head) do
     stats.lines_seen = stats.lines_seen + 1
-    local slack = line_slack(line)
+    local slack, is_fil = line_slack(line)
     if slack > MIN_SLACK then
-      stats.lines_stretched = stats.lines_stretched + 1
-      -- Find the last stretchable glyph in the line (RTL text:
-      -- "last" in node order is visually leftmost, which reads as
-      -- end-of-line — the traditional spot for a stretched letter).
-      local target, target_w = nil, nil
+      -- Collect all stretchable candidates in the line.
+      local candidates = {}
       for g in node.traverse_id(glyph_id, line.head) do
-        local wmap = get_wide_map(g.font)
-        local w = wmap[g.char]
+        local w = get_wide_map(g.font)[g.char]
         if w and w.gain > 0 then
-          target, target_w = g, w
+          candidates[#candidates+1] = {node=g, w=w}
         end
       end
-      if target then
-        stats.swaps = stats.swaps + 1
-        -- Swap to wide variant.
-        target.char = target_w.slot
-        local remaining = slack - target_w.gain
-        -- Fine-tune with expansion_factor (thousandths).
-        -- rendered_w = wide_w * (1 + ef/1000), so
-        -- ef = 1000 * remaining / wide_w
-        if remaining ~= 0 and target_w.wide_w > 0 then
-          local ef = math.floor(1000 * remaining / target_w.wide_w)
-          -- Clamp. Negative ef shrinks (if wide overshot); cap
-          -- positive so we don't distort past recognizability.
-          if ef > MAX_EXPANSION then ef = MAX_EXPANSION end
-          if ef < -MAX_EXPANSION then ef = -MAX_EXPANSION end
-          target.expansion_factor = ef
+      if #candidates > 0 then
+        stats.lines_stretched = stats.lines_stretched + 1
+        -- How many letters to stretch: scale with slack, cap at
+        -- what's available. Spread evenly, prefer the latter ones
+        -- (end-of-line visually in RTL).
+        local n = math.min(
+          #candidates,
+          math.max(1, math.ceil(slack / SLACK_PER_LETTER))
+        )
+        local per = slack / n
+        -- Pick n candidates spread across the line (every kth).
+        local step = #candidates / n
+        for i = 1, n do
+          local idx = math.min(#candidates, math.floor((i-0.5)*step)+1)
+          local c = candidates[idx]
+          c.node.char = c.w.slot
+          stats.swaps = stats.swaps + 1
+          local remaining = per - c.w.gain
+          if remaining ~= 0 and c.w.wide_w > 0 then
+            local ef = math.floor(1000 * remaining / c.w.wide_w)
+            if ef > MAX_EXPANSION then ef = MAX_EXPANSION end
+            if ef < -MAX_EXPANSION then ef = -MAX_EXPANSION end
+            c.node.expansion_factor = ef
+          end
         end
-        -- Repack so glue_set recalculates with new content width.
+        if is_fil then kill_fil(line) end
+        -- Repack so glue recalculates.
         local repacked = node.hpack(line.head, line.width, "exactly")
         line.glue_set   = repacked.glue_set
         line.glue_sign  = repacked.glue_sign
         line.glue_order = repacked.glue_order
-        repacked.head = nil  -- don't free our nodes
+        repacked.head = nil
         node.free(repacked)
       end
     end

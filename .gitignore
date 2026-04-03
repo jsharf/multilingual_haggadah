@@ -1,4 +1,5 @@
-*.pdf
+# PDF tracked for GitHub releases; Overleaf regenerates so it's
+# fine there too at 668KB.
 *.aux
 *.log
 *.out
